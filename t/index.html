@@ -232,7 +232,7 @@ pre.code input.blank:focus{outline:none;background:var(--marker)}
     <p class="sub" id="t-sub"><span class="loading">Завантажую тест…</span></p>
     <div class="label">
       <div class="title">Зошит для самостійних робіт</div>
-      <div class="row"><span>учня (учениці)</span><input id="in-name" class="field" autocomplete="off" aria-label="Ім’я та прізвище" placeholder="ім’я та прізвище"></div>
+      <div class="row"><span>учня (учениці)</span><input id="in-name" class="field" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Ім’я та прізвище" placeholder="ім’я та прізвище"></div>
       <div class="row"><span>класу</span><select id="in-cls" class="field" aria-label="Клас" style="max-width:180px"><option value="">обери клас</option></select></div>
     </div>
     <div class="rules" id="t-rules"></div>
@@ -489,7 +489,7 @@ function editor(id, start, note){
   const a = A(id); if (a.code == null) a.code = start || "";
   return `<div class="editor"><div class="top"><span>${note || "Tab — відступ на 4 пробіли"}</span>
     <button class="btn sm" id="run-${id}">Запустити</button></div>
-    <textarea id="ed-${id}" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Редактор коду">${esc(a.code)}</textarea>
+    <textarea id="ed-${id}" spellcheck="false" autocapitalize="off" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Редактор коду">${esc(a.code)}</textarea>
     <div class="out" id="out-${id}" aria-live="polite">${esc(a.lastOut || "")}</div></div>`;
 }
 function bindEditor(id, prelude){
@@ -573,7 +573,7 @@ const TYPES = {
       const n = (t.template.match(/\[\[\d+\]\]/g) || []).length;
       a.b ??= Array(n).fill("");
       const ml = t.maxlength || 1, w = Math.max(2.4, ml * 0.75 + 1.2);
-      const B = k => `<input class="blank" data-k="${k}" maxlength="${ml}" autocomplete="off" spellcheck="false" aria-label="Пропуск ${k + 1}" style="width:${w}em" value="${esc(a.b[k])}">`;
+      const B = k => `<input class="blank" data-k="${k}" maxlength="${ml}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Пропуск ${k + 1}" style="width:${w}em" value="${esc(a.b[k])}">`;
       return `<pre class="code blanks">${esc(t.template).replace(/\[\[(\d+)\]\]/g, (m, k) => B(+k))}</pre>${cyrBox(t.id)}` +
         (t.after || "") +
         (t.run ? `<button class="btn sm" id="try-${t.id}">${esc(t.run.label || "Перевірити")}</button>
@@ -604,10 +604,10 @@ const TYPES = {
     view(t, a){
       a.rows ??= Array.from({length: t.rows}, () => ({}));
       return `<div class="trace-wrap"><table class="trace"><thead><tr><th>${esc(t.rowLabel || "Прохід")}</th>${t.columns.map(c => `<th>${esc(c.name)}</th>`).join("")}</tr></thead><tbody>
-      ${a.rows.map((r, k) => `<tr><td>${k + 1}</td>${t.columns.map((c, j) => `<td><input data-k="${k}" data-j="${j}" ${c.numeric ? 'inputmode="numeric"' : ""} ${c.maxlength ? `maxlength="${c.maxlength}"` : ""} aria-label="${esc(c.name)}, ${k + 1}" value="${esc(r[j])}"></td>`).join("")}</tr>`).join("")}
+      ${a.rows.map((r, k) => `<tr><td>${k + 1}</td>${t.columns.map((c, j) => `<td><input data-k="${k}" data-j="${j}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" ${c.numeric ? 'inputmode="numeric"' : ""} ${c.maxlength ? `maxlength="${c.maxlength}"` : ""} aria-label="${esc(c.name)}, ${k + 1}" value="${esc(r[j])}"></td>`).join("")}</tr>`).join("")}
       </tbody></table></div>${cyrBox(t.id)}` +
       (t.output ? `<label class="q" for="out-in-${t.id}">${esc(t.output.prompt || "Що надрукує програма?")}</label>
-      <input id="out-in-${t.id}" class="line-input" autocomplete="off" value="${esc(a.out)}">` : "");
+      <input id="out-in-${t.id}" class="line-input" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc(a.out)}">` : "");
     },
     bind(t, a){
       const all = () => [...a.rows.flatMap(r => Object.values(r)), a.out];
@@ -625,7 +625,7 @@ const TYPES = {
   short: {
     view(t, a){ a.v ??= [];
       return `<div class="short-items">${t.items.map((q, k) => `<label class="q" for="sh-${t.id}-${k}">${q.prompt}</label>
-        <input id="sh-${t.id}-${k}" data-k="${k}" class="${q.numeric ? "num-input" : "line-input"}" ${q.numeric ? 'inputmode="numeric"' : ""} autocomplete="off" value="${esc(a.v[k])}">`).join("")}</div>`;
+        <input id="sh-${t.id}-${k}" data-k="${k}" class="${q.numeric ? "num-input" : "line-input"}" ${q.numeric ? 'inputmode="numeric"' : ""} autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc(a.v[k])}">`).join("")}</div>`;
     },
     bind(t, a){ t.items.forEach((q, k) => {
       const el = $(`#sh-${t.id}-${k}`);
@@ -662,7 +662,9 @@ const TYPES = {
       $("#run-" + t.id).onclick = async () => {
         const out = $("#out-" + t.id); out.classList.remove("err"); out.textContent = "Виконую…";
         const r = await runPy(assemble(t, a));
-        const txt = runText(r); out.textContent = txt; out.classList.toggle("err", !!r.error);
+        let txt = runText(r);
+        if (r.error && /Indentation|unindent/.test(r.error) && !t.fixedIndent)
+          txt += "\nПостав відступи: рядки всередині def, циклу та if зсунь кнопкою →."; out.textContent = txt; out.classList.toggle("err", !!r.error);
         a.lastOut = txt; a.ran = true; a.touched = true; save(); refreshToc();
       };
     },
@@ -688,11 +690,11 @@ const TYPES = {
       const f = t.fields || {};
       return editor(t.id, t.start) +
         `<label class="q" for="oc-c-${t.id}">${f.cipher || "Зашифрована фраза (те, що в <code>secret</code>, без лапок)"}</label>
-        <input id="oc-c-${t.id}" class="line-input" autocomplete="off" value="${esc(a.cipher)}">
+        <input id="oc-c-${t.id}" class="line-input" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc(a.cipher)}">
         <label class="q" for="oc-p-${t.id}">${f.plain || "Що має вийти після розшифрування"}</label>
-        <input id="oc-p-${t.id}" class="line-input" autocomplete="off" value="${esc(a.plain)}">` +
+        <input id="oc-p-${t.id}" class="line-input" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" value="${esc(a.plain)}">` +
         (f.hint ? `<label class="q" for="oc-h-${t.id}">${f.hint}</label>
-        <input id="oc-h-${t.id}" class="line-input" autocomplete="off" style="font-family:var(--f-body)" value="${esc(a.hint)}">` : "");
+        <input id="oc-h-${t.id}" class="line-input" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" style="font-family:var(--f-body)" value="${esc(a.hint)}">` : "");
     },
     bind(t, a){
       bindEditor(t.id);

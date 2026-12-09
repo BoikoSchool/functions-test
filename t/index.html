@@ -352,6 +352,14 @@ async function runPy(code, harness = null, timeout = 4000){
     worker.postMessage({id, code, harness});
   });
 }
+/** Запуск коду учня після готового коду завдання (prelude). Номер рядка в помилці — як у редакторі учня. */
+async function runWith(prelude, code, harness = null){
+  if (!prelude) return runPy(code, harness);
+  const shift = prelude.split("\n").length + 1;
+  const r = await runPy(prelude + "\n\n" + code, harness);
+  if (r.error) r.error = r.error.replace(/\(рядок (\d+)\)/, (m, n) => +n > shift ? `(рядок ${+n - shift})` : "(у готовому коді вище)");
+  return r;
+}
 function runText(r){
   return (r.out || "") + (r.error ? (r.out ? "\n" : "") + "Помилка: " + r.error : "");
 }
@@ -484,7 +492,7 @@ function editor(id, start, note){
     <textarea id="ed-${id}" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Редактор коду">${esc(a.code)}</textarea>
     <div class="out" id="out-${id}" aria-live="polite">${esc(a.lastOut || "")}</div></div>`;
 }
-function bindEditor(id){
+function bindEditor(id, prelude){
   const ta = $("#ed-" + id), a = A(id);
   const put = s => { ta.setRangeText(s, ta.selectionStart, ta.selectionEnd, "end"); a.code = ta.value; save(); };
   ta.addEventListener("input", () => { a.code = ta.value; save(); });
@@ -502,7 +510,7 @@ function bindEditor(id){
   });
   $("#run-" + id).onclick = async () => {
     const out = $("#out-" + id); out.classList.remove("err"); out.textContent = "Виконую…";
-    const r = await runPy(a.code);
+    const r = await runWith(prelude, a.code);
     const txt = explainError(a.code, r);
     out.textContent = txt; out.classList.toggle("err", !!r.error);
     a.lastOut = txt; a.ran = true; save(); refreshToc();
@@ -665,11 +673,11 @@ const TYPES = {
   // Редактор коду з запуском. exprs — вирази, які обчислюються після коду учня (тести функції).
   code: {
     view(t, a){ return editor(t.id, t.start, t.editorNote); },
-    bind(t, a){ bindEditor(t.id); },
+    bind(t, a){ bindEditor(t.id, t.prelude ? t.code : null); },
     done: (t, a) => !!a.ran,
     async collect(t, a){
       const code = a.code ?? t.start ?? "";
-      const r = await runPy(code, harness(t.exprs));
+      const r = await runWith(t.prelude ? t.code : null, code, harness(t.exprs));
       return {out: r.out || "", error: r.error, res: parseRes(r.result)};
     },
   },
@@ -697,7 +705,9 @@ const TYPES = {
       if (!a.code || !filled(a.cipher)) return {res: ""};
       const cipher = String(a.cipher).trim().replace(/^["'«“]+|["'»”]+$/g, "");
       const fn = t.fname || "decode";
-      const h = `try:\n    __r = "".join(str(${fn}(c)) for c in ${pyStr(cipher)})\nexcept Exception:\n    __r = ""\n__r`;
+      // whole: функція розшифровує все повідомлення одразу; інакше — по одному символу
+      const call = t.whole ? `str(${fn}(${pyStr(cipher)}))` : `"".join(str(${fn}(c)) for c in ${pyStr(cipher)})`;
+      const h = `try:\n    __r = ${call}\nexcept Exception:\n    __r = ""\n__r`;
       const r = await runPy(a.code, h);
       return {res: r.result || ""};
     },
